@@ -76,6 +76,14 @@ function startMap() {
     });
   }
 
+  // Kurz warten: Beim Doppeltipp zum Zoomen soll kein Ziel gesetzt werden.
+  let tapTimer = 0;
+  map.on('click', event => {
+    clearTimeout(tapTimer);
+    tapTimer = setTimeout(() => pickOnMap(event), 300);
+  });
+  map.on('dblclick', () => clearTimeout(tapTimer));
+
   const car = make('div', 'car');
   car.innerHTML = '<svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="20" fill="#fff"/><path d="M22 7l11 26-11-6-11 6z" fill="#0a6fe0"/></svg>';
   marker = new maplibregl.Marker({ element: car, rotationAlignment: 'map', pitchAlignment: 'map' });
@@ -249,6 +257,9 @@ async function prepare(target) {
   }
   destination = target;
   phase = 'calculating';
+  // Kartenausschnitt stehen lassen, bis die Route da ist.
+  following = false;
+  map?.stop();
   drawDestination();
   render();
   try {
@@ -405,6 +416,37 @@ $('searchForm').addEventListener('submit', event => {
   $('searchInput').blur();
   search(true);
 });
+
+// ---------- Ziel auf der Karte antippen ----------
+
+/** Name des angetippten Ortes, falls dort ein beschriftetes Symbol liegt. */
+function placeAt({ x, y }) {
+  const area = [[x - 18, y - 18], [x + 18, y + 18]];
+  const place = map.queryRenderedFeatures(area).find(feature => feature.sourceLayer === 'poi' && feature.properties.name);
+  return place && { name: place.properties.name, point: place.geometry.coordinates };
+}
+
+async function addressOf([lon, lat]) {
+  const { address = {}, name } = await getJson(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=jsonv2&accept-language=de`);
+  const street = [address.road, address.house_number].filter(Boolean).join(' ');
+  return street || name || address.village || address.town || address.city;
+}
+
+function pickOnMap(event) {
+  // Während der Fahrt darf ein versehentlicher Tipp das Ziel nicht ändern.
+  if (phase !== 'idle' && phase !== 'preview') return;
+  const place = placeAt(event.point);
+  const target = place ?? { name: 'Punkt auf der Karte', point: event.lngLat.toArray() };
+  prepare(target);
+  if (place) return;
+  // Die Adresse kommt nach, die Route wartet nicht darauf.
+  addressOf(target.point).then(name => {
+    if (!name) return;
+    target.name = name;
+    render();
+    renderWeather();
+  }).catch(() => {});
+}
 
 // ---------- Wetter ----------
 
@@ -640,7 +682,7 @@ function render() {
   show('banner', driving);
   show('preview', phase === 'preview');
   show('trip', driving);
-  show('recenter', !following && phase !== 'preview');
+  show('recenter', !following && (phase === 'idle' || phase === 'driving'));
 
   // Ohne neue GPS-Daten (Tunnel) soll kein veraltetes Tempo stehen bleiben.
   const fresh = position && position.speed != null && Date.now() - position.time < 5000;

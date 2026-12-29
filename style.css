@@ -56,6 +56,7 @@ main {
 .top > *, .bottom > .panel, .bottom .row > * { pointer-events: auto; }
 .bottom .row { justify-content: space-between; align-items: flex-end; }
 #searchButton { display: flex; align-items: center; gap: 14px; width: 100%; height: 68px; padding: 0 24px; border-radius: 34px; font-size: 24px; font-weight: 600; }
+#searchButton small { font-size: 18px; font-weight: 400; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #hint { padding: 18px 22px; border-radius: 20px; font-size: 20px; font-weight: 500; margin-top: 10px; }
 #banner { display: flex; gap: 20px; align-items: center; padding: 16px 22px; border-radius: 22px; background: #0d5c38; color: #fff; box-shadow: 0 2px 14px rgb(0 0 0 / .3); }
 #bannerIcon { font-size: 72px; flex: none; }
