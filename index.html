@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>Cockpit</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cockpit">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="robots" content="noindex">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-512.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<main>
+  <section id="mapPane" aria-label="Karte">
+    <div id="map"></div>
+
+    <div class="top">
+      <button id="searchButton" class="glass" data-icon="search">Wohin?</button>
+      <p id="hint" class="glass" hidden></p>
+      <div id="banner" hidden>
+        <span id="bannerIcon"></span>
+        <div>
+          <strong id="bannerDistance"></strong>
+          <span id="bannerPhrase"></span>
+          <span id="bannerRoad"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottom">
+      <div class="row">
+        <div id="speed" class="glass"><b>–</b><span>km/h</span></div>
+        <button id="recenter" class="glass round" data-icon="locate" aria-label="Zu meiner Position" hidden></button>
+      </div>
+      <div id="preview" class="glass panel" hidden>
+        <div class="grow"><b id="previewName"></b><span id="previewInfo"></span></div>
+        <button id="cancelPreview" class="plain">Abbrechen</button>
+        <a id="appleMaps" class="button gray">Apple Karten</a>
+        <button id="go" class="button green">Los</button>
+      </div>
+      <div id="trip" class="glass panel" hidden>
+        <div><b id="tripArrival"></b><span>Ankunft</span></div>
+        <div><b id="tripTime"></b><span>Restzeit</span></div>
+        <div class="grow"><b id="tripDistance"></b><span>Strecke</span></div>
+        <button id="mute" class="round gray"></button>
+        <button id="stop" class="round red" data-icon="close" aria-label="Navigation beenden"></button>
+      </div>
+    </div>
+  </section>
+
+  <aside>
+    <header>
+      <time id="clock"></time>
+      <button id="settingsButton" class="round card" data-icon="gear" aria-label="Einstellungen"></button>
+    </header>
+
+    <section id="weather" class="card" aria-label="Wetter">
+      <p id="weatherEmpty">Wetter wartet auf deinen Standort …</p>
+      <div id="weatherNow" hidden>
+        <span id="nowIcon" class="weatherIcon"></span>
+        <b id="nowTemperature"></b>
+        <div><strong id="nowText"></strong><span id="nowRange"></span></div>
+      </div>
+      <div id="weatherHours" hidden></div>
+      <div id="weatherDestination" hidden>
+        <span id="destinationIcon" class="weatherIcon"></span>
+        <div class="grow"><strong id="destinationName"></strong><span id="destinationText"></span></div>
+        <b id="destinationTemperature"></b>
+      </div>
+    </section>
+
+    <section id="music" class="card" aria-label="Musik">
+      <div id="musicSetup">
+        <span class="bigNote" data-icon="note"></span>
+        <p id="musicSetupText"></p>
+        <button id="connect" class="button spotify"></button>
+      </div>
+      <div id="musicPlayer" hidden>
+        <div id="cover"><span data-icon="note"></span><img id="coverImage" alt="" hidden></div>
+        <div id="track"><strong id="trackName"></strong><span id="trackArtist"></span></div>
+        <div id="progress"><i></i></div>
+        <div id="controls">
+          <button id="previous" data-icon="previous" aria-label="Zurück"></button>
+          <button id="playPause" aria-label="Abspielen"></button>
+          <button id="next" data-icon="next" aria-label="Weiter"></button>
+        </div>
+        <div class="row">
+          <button id="playlistsButton" class="button gray">Playlists</button>
+          <a class="button gray" href="spotify:">Spotify</a>
+        </div>
+      </div>
+      <p id="musicError" role="status" hidden></p>
+    </section>
+  </aside>
+</main>
+
+<dialog id="searchDialog" aria-label="Ziel suchen">
+  <form id="searchForm">
+    <input id="searchInput" type="search" placeholder="Adresse oder Ort" autocomplete="off" autocorrect="off" enterkeyhint="search" aria-label="Adresse oder Ort">
+    <button class="button green">Suchen</button>
+    <button type="button" class="round gray" data-close data-icon="close" aria-label="Schließen"></button>
+  </form>
+  <p id="searchStatus"></p>
+  <div id="searchResults"></div>
+</dialog>
+
+<dialog id="playlistsDialog" aria-label="Playlists">
+  <header><h2>Playlists</h2><button class="round gray" data-close data-icon="close" aria-label="Schließen"></button></header>
+  <p id="playlistsStatus"></p>
+  <div id="playlists"></div>
+</dialog>
+
+<dialog id="settingsDialog" aria-label="Einstellungen">
+  <header><h2>Einstellungen</h2><button class="round gray" data-close data-icon="close" aria-label="Schließen"></button></header>
+  <div id="installHint" class="note">
+    <b>Zuerst: App auf den Home-Bildschirm legen</b>
+    <p>Tippe in Safari auf Teilen und dann auf „Zum Home-Bildschirm“. Öffne Cockpit danach über das neue Symbol und richte Spotify erst dort ein.</p>
+  </div>
+  <section id="spotifySetup">
+    <h3>Spotify einmalig einrichten</h3>
+    <ol>
+      <li><a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">Spotify-Entwicklerseite öffnen</a> und mit deinem Spotify-Konto anmelden.</li>
+      <li>„Create app“ antippen. Name und Beschreibung sind frei wählbar, bei den APIs „Web API“ ankreuzen.</li>
+      <li>Diese Adresse als „Redirect URI“ einfügen:
+        <span class="copy"><code id="redirect"></code><button id="copyRedirect" class="button gray">Kopieren</button></span></li>
+      <li>Speichern, die „Client ID“ kopieren und hier einfügen. Das „Client Secret“ brauchst du nicht.
+        <input id="clientId" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Client ID" aria-label="Client ID"></li>
+    </ol>
+    <button id="settingsConnect" class="button spotify">Mit Spotify verbinden</button>
+  </section>
+  <section id="spotifyConnected" hidden>
+    <h3>Spotify ist verbunden</h3>
+    <button id="signOut" class="button gray">Abmelden</button>
+  </section>
+  <section class="small">
+    <p>Gib das Ziel vor der Fahrt ein. Verkehrsschilder und Regeln gehen den Angaben der App immer vor. Die Route berücksichtigt keine Staus.</p>
+    <p>Karte: OpenFreeMap, © OpenMapTiles, Daten von OpenStreetMap. Route: OSRM/FOSSGIS. Suche: Photon und Nominatim. Wetter: Open-Meteo.com (CC BY 4.0), dafür wird dein Standort auf etwa 1 km gerundet. Zum Berechnen einer Route gehen dein genauer Standort und das Ziel an den Routendienst.</p>
+  </section>
+</dialog>
+
+<script src="vendor/maplibre-gl.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
